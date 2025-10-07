@@ -18,14 +18,47 @@ const app = express();
 //Middleware/perantara request user dan express. membaca body post
 app.use(express.json());
 
-//GET
+
 app.get('/', (req, res) => {
     res.json({message: 'Welcome to my Express API!'});
 });
 
-app.get('/users', async (req, res) => {
+// GET all users
+app.get('/all/users', async (req, res) => {
     const users = await User.find();
     res.json(users);
+});
+
+//GET user with pagination limit
+app.get('/users', async(req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 5;
+        const skip = (page - 1) * limit;
+
+        const totalUsers = await User.countDocuments();
+        const users = await User.find().skip(skip).limit(limit);
+        const totalPages = Math.ceil(totalUsers / limit);
+
+        res.json({
+            success: true,
+            pagination: {
+                currentPage: page,
+                totalPages,
+                totalUsers,
+                limit,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1
+            },
+            data: users
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Error fetching users',
+            error: error.message
+        });
+    }
 });
 
 app.post('/users', async (req, res) => {
